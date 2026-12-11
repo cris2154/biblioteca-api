@@ -215,4 +215,23 @@ class EdificiosApiApplicationTests {
                 .andExpect(header().string("X-Content-Type-Options", "nosniff"))
                 .andExpect(content().string(containsString("HUAMANI YATACO, CRISTHIAN FELIX")));
     }
+
+    @Test
+    void validaCamposAlCrearEdificioYGeneraSimulacion() throws Exception {
+        mockMvc.perform(post("/api/edificios")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"direccion":"ab","telefono":"abc","encargado":"x","cantidadDepartamentos":0}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors", hasKey("direccion")))
+                .andExpect(jsonPath("$.fieldErrors", hasKey("telefono")))
+                .andExpect(jsonPath("$.fieldErrors", hasKey("encargado")))
+                .andExpect(jsonPath("$.fieldErrors", hasKey("cantidadDepartamentos")));
+
+        mockMvc.perform(post("/api/simulacion/generar"))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.edificiosCreados").value(1))
+                .andExpect(jsonPath("$.departamentosCreados").value(2));
+    }
 }

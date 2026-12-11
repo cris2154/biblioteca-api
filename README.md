@@ -24,12 +24,13 @@ Frontend asociado: [`biblioteca-ui`](../biblioteca-ui) (Angular + Bootstrap 5).
 - **Edificios `/api/edificios`**: `GET ?q=`, `GET /{id}`, `POST`, `PUT /{id}`, `DELETE /{id}`, `POST/GET/DELETE /{id}/foto`.
 - **Departamentos `/api/departamentos`**: `GET ?q=&idEdificio=&estado=&minHabitaciones=&minBanos=&precioMax=`, `GET /{id}`, `GET /resumen`, `GET /estados`, `POST`, `PUT /{id}`, `PATCH /{id}/alquilar`, `PATCH /{id}/liberar`, `DELETE /{id}`, `POST/GET/DELETE /{id}/foto`, `POST/GET/DELETE /{id}/documento`.
 - **Logs `/api/logs`**: `GET ?modulo=&q=` y `GET /exportar` (genera y descarga `bitacora-inmobiliaria.log`).
+- **Simulación `/api/simulacion/generar`**: `POST` crea 1 edificio y 2 departamentos de prueba con fotos WebP, ficha TXT y evento en bitácora.
 
 ## Ejecutar y desplegar
 
 ```bash
 ./mvnw spring-boot:run          # H2 en memoria (puerto 8080)
-./mvnw test                     # 11 pruebas de integración
+./mvnw test                     # 13 pruebas de integración
 ```
 
 En Railway usa el perfil `SPRING_PROFILES_ACTIVE=postgres`, las variables `${{Postgres.PG*}}` y `CORS_ALLOWED_ORIGINS=https://tu-frontend.up.railway.app`.

@@ -3,6 +3,7 @@ package com.edificios.api.dto;
 import com.edificios.api.model.EstadoDepartamento;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotNull;
@@ -24,6 +25,7 @@ public record DepartamentoRequest(
         @NotNull(message = "El precio de alquiler es obligatorio")
         @DecimalMin(value = "1.00", message = "El precio mínimo de alquiler es 1.00")
         @DecimalMax(value = "999999.99", message = "El precio supera el límite permitido")
+        @Digits(integer = 6, fraction = 2, message = "El precio admite hasta 6 enteros y 2 decimales")
         BigDecimal precioAlquiler,
 
         @NotNull(message = "El estado es obligatorio")

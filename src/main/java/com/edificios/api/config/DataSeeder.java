@@ -66,13 +66,17 @@ public class DataSeeder implements CommandLineRunner {
         Edificio javierPrado = new Edificio("Av. Javier Prado Oeste 1280, San Isidro", "+51 945 210 884", "Lucía Paredes", 16);
         Edificio grau = new Edificio("Av. Almirante Miguel Grau 312, Barranco", "+51 966 320 119", "Raúl Salazar", 8);
         Edificio salaverry = new Edificio("Av. Gral. Salaverry 2410, Jesús María", "+51 912 840 550", "Elena Torres", 10);
+        Edificio benavides = new Edificio("Av. Alfredo Benavides 3480, Santiago de Surco", "+51 971 225 410", "Fernando Rojas", 14);
+        Edificio aviacion = new Edificio("Av. Aviación 2750, San Borja", "+51 954 608 112", "Sofía Vargas", 12);
 
-        edificioRepository.saveAll(List.of(larco, javierPrado, grau, salaverry));
+        edificioRepository.saveAll(List.of(larco, javierPrado, grau, salaverry, benavides, aviacion));
 
         guardarFotoEdificio(larco, "edificio-1.webp");
         guardarFotoEdificio(javierPrado, "edificio-2.webp");
         guardarFotoEdificio(grau, "edificio-3.webp");
         guardarFotoEdificio(salaverry, "edificio-1.webp");
+        guardarFotoEdificio(benavides, "edificio-2.webp");
+        guardarFotoEdificio(aviacion, "edificio-3.webp");
 
         Departamento d1 = new Departamento(3, 2, new BigDecimal("2650.00"), EstadoDepartamento.DISPONIBLE, larco,
                 "Departamento familiar iluminado con balcón hacia parque, cocina equipada y cochera incluida.");
@@ -90,8 +94,22 @@ public class DataSeeder implements CommandLineRunner {
                 "Unidad en renovación de acabados y pintura integral, disponible el próximo mes.");
         Departamento d8 = new Departamento(3, 2, new BigDecimal("2200.00"), EstadoDepartamento.DISPONIBLE, salaverry,
                 "Cómodo departamento frente a áreas verdes, cerca de universidades y centros comerciales.");
+        Departamento d9 = new Departamento(4, 3, new BigDecimal("4250.00"), EstadoDepartamento.DISPONIBLE, javierPrado,
+                "Penthouse dúplex con área de parrilla, sala de estar familiar y vista al parque.");
+        Departamento d10 = new Departamento(3, 2, new BigDecimal("2790.00"), EstadoDepartamento.ALQUILADO, benavides,
+                "Departamento esquinero en Surco con cocina cerrada, cuarto de servicio y 2 cocheras.");
+        Departamento d11 = new Departamento(2, 2, new BigDecimal("2050.00"), EstadoDepartamento.DISPONIBLE, benavides,
+                "Departamento funcional a pasos de estación de tren y centros empresariales.");
+        Departamento d12 = new Departamento(3, 2, new BigDecimal("2580.00"), EstadoDepartamento.DISPONIBLE, aviacion,
+                "Residencia tranquila en San Borja frente a alameda, acabados de porcelanato y balcón.");
+        Departamento d13 = new Departamento(1, 1, new BigDecimal("1620.00"), EstadoDepartamento.RESERVADO, aviacion,
+                "Estudio amoblado ideal para estancias corporativas, internet fibra y lavaseca.");
+        Departamento d14 = new Departamento(2, 2, new BigDecimal("2320.00"), EstadoDepartamento.MANTENIMIENTO, salaverry,
+                "Unidad en mantenimiento preventivo de grifería y luminarias LED.");
 
-        departamentoRepository.saveAll(List.of(d1, d2, d3, d4, d5, d6, d7, d8));
+        departamentoRepository.saveAll(List.of(
+                d1, d2, d3, d4, d5, d6, d7, d8, d9, d10, d11, d12, d13, d14
+        ));
 
         guardarFotoDepto(d1, "depto-familiar.webp");
         guardarFotoDepto(d2, "depto-estudio.webp");
@@ -101,6 +119,12 @@ public class DataSeeder implements CommandLineRunner {
         guardarFotoDepto(d6, "depto-estudio.webp");
         guardarFotoDepto(d7, "depto-familiar.webp");
         guardarFotoDepto(d8, "depto-terraza.webp");
+        guardarFotoDepto(d9, "depto-terraza.webp");
+        guardarFotoDepto(d10, "depto-familiar.webp");
+        guardarFotoDepto(d11, "depto-estudio.webp");
+        guardarFotoDepto(d12, "depto-familiar.webp");
+        guardarFotoDepto(d13, "depto-estudio.webp");
+        guardarFotoDepto(d14, "depto-terraza.webp");
 
         deptoArchivoRepository.saveAll(List.of(
                 crearDoc(d1, "ficha-tecnica-larco-3hab.txt", """
@@ -136,6 +160,22 @@ public class DataSeeder implements CommandLineRunner {
                         - 1 habitación · 1 baño · S/ 1,580.00
                         - Pet-friendly (mascotas pequeñas permitidas)
                         - Estacionamiento de bicicletas en sótano 1.
+                        """),
+                crearDoc(d9, "ficha-penthouse-sanisidro.txt", """
+                        FICHA EJECUTIVA — PENTHOUSE DÚPLEX #9
+                        Edificio: Av. Javier Prado Oeste 1280, San Isidro
+                        Encargado: Lucía Paredes (+51 945 210 884)
+
+                        - 4 habitaciones · 3 baños · S/ 4,250.00 / mes
+                        - Terraza privada con zona BBQ y 2 estacionamientos techados.
+                        """),
+                crearDoc(d12, "condiciones-sanborja-3hab.txt", """
+                        RESUMEN DE ALQUILER — ALAMEDA SAN BORJA #12
+                        Edificio: Av. Aviación 2750, San Borja
+                        Encargado: Sofía Vargas (+51 954 608 112)
+
+                        - 3 habitaciones · 2 baños · S/ 2,580.00 / mes
+                        - Vigilancia 24 horas y medidores independientes de servicios.
                         """)
         ));
 
@@ -145,12 +185,16 @@ public class DataSeeder implements CommandLineRunner {
                 null,
                 "DataSeeder",
                 "Datos inmobiliarios inicializados: " + edificioRepository.count() + " edificios, "
-                        + departamentoRepository.count() + " departamentos y fotos WebP."
+                        + departamentoRepository.count() + " departamentos, fotos WebP y contratos."
         );
         logService.registrar("EDIFICIO", "CREADO", larco.getIdEdificio(), larco.getDireccion(),
                 "Encargado: " + larco.getEncargado() + " | Capacidad: " + larco.getCantidadDepartamentos());
+        logService.registrar("EDIFICIO", "CREADO", benavides.getIdEdificio(), benavides.getDireccion(),
+                "Encargado: " + benavides.getEncargado() + " | Capacidad: " + benavides.getCantidadDepartamentos());
         logService.registrar("DEPARTAMENTO", "ALQUILADO", d3.getIdDepartamento(), larco.getDireccion(),
                 "Contrato vigente por S/ " + d3.getPrecioAlquiler() + "/mes.");
+        logService.registrar("DEPARTAMENTO", "ALQUILADO", d10.getIdDepartamento(), benavides.getDireccion(),
+                "Contrato corporativo por S/ " + d10.getPrecioAlquiler() + "/mes.");
         log.info("Datos inmobiliarios sembrados: {} edificios y {} departamentos",
                 edificioRepository.count(), departamentoRepository.count());
     }
