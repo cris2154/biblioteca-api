@@ -39,7 +39,8 @@ class BibliotecaApiApplicationTests {
 	void listaLibrosSembrados() throws Exception {
 		mockMvc.perform(get("/api/libros"))
 				.andExpect(status().isOk())
-				.andExpect(jsonPath("$.length()", greaterThan(0)));
+				.andExpect(jsonPath("$.length()", greaterThan(0)))
+				.andExpect(jsonPath("$[0].tienePortada").value(true));
 	}
 
 	@Test
