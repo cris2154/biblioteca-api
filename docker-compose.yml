@@ -1,0 +1,15 @@
+services:
+  postgres:
+    image: postgres:17-alpine
+    container_name: biblioteca-postgres
+    environment:
+      POSTGRES_DB: biblioteca_db
+      POSTGRES_USER: biblioteca
+      POSTGRES_PASSWORD: biblioteca123
+    ports:
+      - "5432:5432"
+    volumes:
+      - biblioteca_pgdata:/var/lib/postgresql/data
+
+volumes:
+  biblioteca_pgdata:
