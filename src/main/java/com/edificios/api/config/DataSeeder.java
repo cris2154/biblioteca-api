@@ -10,6 +10,7 @@ import com.edificios.api.repository.DepartamentoArchivoRepository;
 import com.edificios.api.repository.DepartamentoRepository;
 import com.edificios.api.repository.EdificioFotoRepository;
 import com.edificios.api.repository.EdificioRepository;
+import com.edificios.api.service.ActividadLogService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.boot.CommandLineRunner;
@@ -38,17 +39,20 @@ public class DataSeeder implements CommandLineRunner {
     private final EdificioFotoRepository edificioFotoRepository;
     private final DepartamentoRepository departamentoRepository;
     private final DepartamentoArchivoRepository deptoArchivoRepository;
+    private final ActividadLogService logService;
 
     public DataSeeder(
             EdificioRepository edificioRepository,
             EdificioFotoRepository edificioFotoRepository,
             DepartamentoRepository departamentoRepository,
-            DepartamentoArchivoRepository deptoArchivoRepository
+            DepartamentoArchivoRepository deptoArchivoRepository,
+            ActividadLogService logService
     ) {
         this.edificioRepository = edificioRepository;
         this.edificioFotoRepository = edificioFotoRepository;
         this.departamentoRepository = departamentoRepository;
         this.deptoArchivoRepository = deptoArchivoRepository;
+        this.logService = logService;
     }
 
     @Override
@@ -135,6 +139,18 @@ public class DataSeeder implements CommandLineRunner {
                         """)
         ));
 
+        logService.registrar(
+                "SISTEMA",
+                "CARGA_INICIAL",
+                null,
+                "DataSeeder",
+                "Datos inmobiliarios inicializados: " + edificioRepository.count() + " edificios, "
+                        + departamentoRepository.count() + " departamentos y fotos WebP."
+        );
+        logService.registrar("EDIFICIO", "CREADO", larco.getIdEdificio(), larco.getDireccion(),
+                "Encargado: " + larco.getEncargado() + " | Capacidad: " + larco.getCantidadDepartamentos());
+        logService.registrar("DEPARTAMENTO", "ALQUILADO", d3.getIdDepartamento(), larco.getDireccion(),
+                "Contrato vigente por S/ " + d3.getPrecioAlquiler() + "/mes.");
         log.info("Datos inmobiliarios sembrados: {} edificios y {} departamentos",
                 edificioRepository.count(), departamentoRepository.count());
     }

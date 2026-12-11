@@ -7,6 +7,7 @@ import com.edificios.api.dto.ResumenInmueblesResponse;
 import com.edificios.api.model.DepartamentoArchivo;
 import com.edificios.api.model.EstadoDepartamento;
 import com.edificios.api.model.TipoArchivoDepartamento;
+import com.edificios.api.service.ActividadLogService;
 import com.edificios.api.service.DepartamentoService;
 import com.edificios.api.service.InmuebleArchivoService;
 import jakarta.validation.Valid;
@@ -40,13 +41,16 @@ public class DepartamentoController {
 
     private final DepartamentoService departamentoService;
     private final InmuebleArchivoService archivoService;
+    private final ActividadLogService logService;
 
     public DepartamentoController(
             DepartamentoService departamentoService,
-            InmuebleArchivoService archivoService
+            InmuebleArchivoService archivoService,
+            ActividadLogService logService
     ) {
         this.departamentoService = departamentoService;
         this.archivoService = archivoService;
+        this.logService = logService;
     }
 
     @GetMapping
@@ -138,7 +142,12 @@ public class DepartamentoController {
             @PathVariable Long id,
             @RequestParam(defaultValue = "false") boolean download
     ) {
-        return respuesta(archivoService.obtenerArchivoDepartamento(id, TipoArchivoDepartamento.DOCUMENTO), download);
+        DepartamentoArchivo doc = archivoService.obtenerArchivoDepartamento(id, TipoArchivoDepartamento.DOCUMENTO);
+        if (download) {
+            logService.registrar("ARCHIVO", "DOCUMENTO_DESCARGADO", id, doc.getNombreOriginal(),
+                    doc.getTamanoBytes() + " bytes descargados.");
+        }
+        return respuesta(doc, download);
     }
 
     @DeleteMapping("/{id}/documento")

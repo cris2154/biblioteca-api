@@ -35,15 +35,18 @@ public class DepartamentoService {
     private final DepartamentoRepository departamentoRepository;
     private final EdificioRepository edificioRepository;
     private final DepartamentoArchivoRepository archivoRepository;
+    private final ActividadLogService logService;
 
     public DepartamentoService(
             DepartamentoRepository departamentoRepository,
             EdificioRepository edificioRepository,
-            DepartamentoArchivoRepository archivoRepository
+            DepartamentoArchivoRepository archivoRepository,
+            ActividadLogService logService
     ) {
         this.departamentoRepository = departamentoRepository;
         this.edificioRepository = edificioRepository;
         this.archivoRepository = archivoRepository;
+        this.logService = logService;
     }
 
     public List<DepartamentoResponse> listar(
@@ -129,6 +132,9 @@ public class DepartamentoService {
         );
 
         Departamento guardado = departamentoRepository.save(depto);
+        logService.registrar("DEPARTAMENTO", "CREADO", guardado.getIdDepartamento(), edificio.getDireccion(),
+                guardado.getCantidadHabitaciones() + " hab. · S/ " + guardado.getPrecioAlquiler()
+                        + " (" + guardado.getEstado().getEtiqueta() + ")");
         return toResponse(guardado, Map.of());
     }
 
@@ -154,6 +160,9 @@ public class DepartamentoService {
         depto.setDescripcion(limpiarOpcional(request.descripcion()));
 
         Departamento guardado = departamentoRepository.save(depto);
+        logService.registrar("DEPARTAMENTO", "ACTUALIZADO", guardado.getIdDepartamento(), edificio.getDireccion(),
+                guardado.getCantidadHabitaciones() + " hab. · S/ " + guardado.getPrecioAlquiler()
+                        + " (" + guardado.getEstado().getEtiqueta() + ")");
         return toResponse(guardado, cargarMetas(List.of(guardado)).get(idDepartamento));
     }
 
@@ -171,6 +180,9 @@ public class DepartamentoService {
 
         depto.setEstado(EstadoDepartamento.ALQUILADO);
         Departamento guardado = departamentoRepository.save(depto);
+        logService.registrar("DEPARTAMENTO", "ALQUILADO", guardado.getIdDepartamento(),
+                guardado.getEdificio().getDireccion(),
+                "Contrato activado por S/ " + guardado.getPrecioAlquiler() + "/mes.");
         return toResponse(guardado, cargarMetas(List.of(guardado)).get(idDepartamento));
     }
 
@@ -185,16 +197,21 @@ public class DepartamentoService {
 
         depto.setEstado(EstadoDepartamento.DISPONIBLE);
         Departamento guardado = departamentoRepository.save(depto);
+        logService.registrar("DEPARTAMENTO", "LIBERADO", guardado.getIdDepartamento(),
+                guardado.getEdificio().getDireccion(),
+                "Unidad liberada y marcada como Disponible.");
         return toResponse(guardado, cargarMetas(List.of(guardado)).get(idDepartamento));
     }
 
     @Transactional
     public void eliminar(Long idDepartamento) {
-        if (!departamentoRepository.existsById(idDepartamento)) {
-            throw new ResourceNotFoundException("No se encontró el departamento con ID " + idDepartamento);
-        }
+        Departamento depto = departamentoRepository.findWithEdificioByIdDepartamento(idDepartamento)
+                .orElseThrow(() -> new ResourceNotFoundException("No se encontró el departamento con ID " + idDepartamento));
+        String direccion = depto.getEdificio().getDireccion();
         archivoRepository.deleteByDepartamentoIdDepartamento(idDepartamento);
         departamentoRepository.deleteById(idDepartamento);
+        logService.registrar("DEPARTAMENTO", "ELIMINADO", idDepartamento, direccion,
+                "Departamento eliminado junto con sus archivos adjuntos.");
     }
 
     private void validarCupoEnEdificio(Edificio edificio) {

@@ -25,15 +25,18 @@ public class EdificioService {
     private final EdificioRepository edificioRepository;
     private final DepartamentoRepository departamentoRepository;
     private final EdificioFotoRepository fotoRepository;
+    private final ActividadLogService logService;
 
     public EdificioService(
             EdificioRepository edificioRepository,
             DepartamentoRepository departamentoRepository,
-            EdificioFotoRepository fotoRepository
+            EdificioFotoRepository fotoRepository,
+            ActividadLogService logService
     ) {
         this.edificioRepository = edificioRepository;
         this.departamentoRepository = departamentoRepository;
         this.fotoRepository = fotoRepository;
+        this.logService = logService;
     }
 
     public List<EdificioResponse> listar(String q) {
@@ -69,6 +72,8 @@ public class EdificioService {
                 request.cantidadDepartamentos()
         );
         Edificio guardado = edificioRepository.save(edificio);
+        logService.registrar("EDIFICIO", "CREADO", guardado.getIdEdificio(), guardado.getDireccion(),
+                "Encargado: " + guardado.getEncargado() + " | Capacidad: " + guardado.getCantidadDepartamentos());
         return toResponse(guardado, null);
     }
 
@@ -95,6 +100,8 @@ public class EdificioService {
         edificio.setCantidadDepartamentos(request.cantidadDepartamentos());
 
         Edificio guardado = edificioRepository.save(edificio);
+        logService.registrar("EDIFICIO", "ACTUALIZADO", guardado.getIdEdificio(), guardado.getDireccion(),
+                "Encargado: " + guardado.getEncargado() + " | Capacidad: " + guardado.getCantidadDepartamentos());
         return toResponse(guardado, cargarFotos(List.of(guardado)).get(idEdificio));
     }
 
@@ -108,8 +115,10 @@ public class EdificioService {
                             + "' porque tiene " + cantidad + " departamento(s) asociado(s)."
             );
         }
+        String direccion = edificio.getDireccion();
         fotoRepository.deleteByEdificioIdEdificio(idEdificio);
         edificioRepository.delete(edificio);
+        logService.registrar("EDIFICIO", "ELIMINADO", idEdificio, direccion, "Edificio eliminado del registro.");
     }
 
     public Edificio buscarEntidad(Long idEdificio) {

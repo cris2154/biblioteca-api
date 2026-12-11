@@ -37,17 +37,20 @@ public class InmuebleArchivoService {
     private final EdificioFotoRepository edificioFotoRepository;
     private final DepartamentoRepository departamentoRepository;
     private final DepartamentoArchivoRepository deptoArchivoRepository;
+    private final ActividadLogService logService;
 
     public InmuebleArchivoService(
             EdificioRepository edificioRepository,
             EdificioFotoRepository edificioFotoRepository,
             DepartamentoRepository departamentoRepository,
-            DepartamentoArchivoRepository deptoArchivoRepository
+            DepartamentoArchivoRepository deptoArchivoRepository,
+            ActividadLogService logService
     ) {
         this.edificioRepository = edificioRepository;
         this.edificioFotoRepository = edificioFotoRepository;
         this.departamentoRepository = departamentoRepository;
         this.deptoArchivoRepository = deptoArchivoRepository;
+        this.logService = logService;
     }
 
     @Transactional
@@ -63,6 +66,8 @@ public class InmuebleArchivoService {
         foto.setContentType(validado.contentType());
         foto.setDatos(validado.bytes());
         edificioFotoRepository.save(foto);
+        logService.registrar("ARCHIVO", "FOTO_EDIFICIO", idEdificio, edificio.getDireccion(),
+                validado.nombre() + " (" + validado.bytes().length + " bytes, " + validado.contentType() + ")");
     }
 
     public EdificioFoto obtenerFotoEdificio(Long idEdificio) {
@@ -95,6 +100,13 @@ public class InmuebleArchivoService {
         archivo.setContentType(validado.contentType());
         archivo.setDatos(validado.bytes());
         deptoArchivoRepository.save(archivo);
+        logService.registrar(
+                "ARCHIVO",
+                tipo == TipoArchivoDepartamento.FOTO ? "FOTO_DEPTO" : "DOCUMENTO_SUBIDO",
+                idDepartamento,
+                validado.nombre(),
+                validado.bytes().length + " bytes · " + validado.contentType()
+        );
     }
 
     public DepartamentoArchivo obtenerArchivoDepartamento(Long idDepartamento, TipoArchivoDepartamento tipo) {

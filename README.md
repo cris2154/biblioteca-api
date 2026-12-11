@@ -10,7 +10,7 @@ Frontend asociado: [`biblioteca-ui`](../biblioteca-ui) (Angular + Bootstrap 5).
 
 - **`Edificio`** (`edificios`): `idEdificio`, `direccion`, `telefono`, `encargado`, `cantidadDepartamentos`, `creadoEn`.
 - **`Departamento`** (`departamentos`): `idDepartamento`, `cantidadHabitaciones`, `cantidadBanos`, `precioAlquiler`, `estado` (`DISPONIBLE`, `ALQUILADO`, `RESERVADO`, `MANTENIMIENTO`), `idEdificio` (FK `@ManyToOne`), `descripcion`.
-- **`EdificioFoto`** (`edificio_fotos`) y **`DepartamentoArchivo`** (`departamento_archivos`): binarios `VARBINARY`/`BYTEA` (`FOTO` WebP y `DOCUMENTO` PDF/TXT/MD/imagen) separados para no cargar bytes en listados.
+- **`EdificioFoto`** (`edificio_fotos`), **`DepartamentoArchivo`** (`departamento_archivos`) y **`RegistroLog`** (`logs_actividad`): binarios `VARBINARY`/`BYTEA` y bitácora de auditoría de eventos.
 
 ## Reglas de negocio
 
@@ -23,6 +23,7 @@ Frontend asociado: [`biblioteca-ui`](../biblioteca-ui) (Angular + Bootstrap 5).
 
 - **Edificios `/api/edificios`**: `GET ?q=`, `GET /{id}`, `POST`, `PUT /{id}`, `DELETE /{id}`, `POST/GET/DELETE /{id}/foto`.
 - **Departamentos `/api/departamentos`**: `GET ?q=&idEdificio=&estado=&minHabitaciones=&minBanos=&precioMax=`, `GET /{id}`, `GET /resumen`, `GET /estados`, `POST`, `PUT /{id}`, `PATCH /{id}/alquilar`, `PATCH /{id}/liberar`, `DELETE /{id}`, `POST/GET/DELETE /{id}/foto`, `POST/GET/DELETE /{id}/documento`.
+- **Logs `/api/logs`**: `GET ?modulo=&q=` y `GET /exportar` (genera y descarga `bitacora-inmobiliaria.log`).
 
 ## Ejecutar y desplegar
 
