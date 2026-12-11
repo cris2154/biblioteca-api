@@ -8,7 +8,10 @@ import com.biblioteca.api.exception.ResourceNotFoundException;
 import com.biblioteca.api.model.Autor;
 import com.biblioteca.api.model.GeneroLibro;
 import com.biblioteca.api.model.Libro;
+import com.biblioteca.api.model.TipoArchivoLibro;
 import com.biblioteca.api.repository.AutorRepository;
+import com.biblioteca.api.repository.LibroArchivoRepository;
+import com.biblioteca.api.repository.LibroArchivoRepository.ArchivoMetaView;
 import com.biblioteca.api.repository.LibroRepository;
 import jakarta.persistence.criteria.Predicate;
 import org.springframework.data.domain.Sort;
@@ -16,8 +19,12 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @Transactional(readOnly = true)
@@ -25,10 +32,16 @@ public class LibroService {
 
     private final LibroRepository libroRepository;
     private final AutorRepository autorRepository;
+    private final LibroArchivoRepository archivoRepository;
 
-    public LibroService(LibroRepository libroRepository, AutorRepository autorRepository) {
+    public LibroService(
+            LibroRepository libroRepository,
+            AutorRepository autorRepository,
+            LibroArchivoRepository archivoRepository
+    ) {
         this.libroRepository = libroRepository;
         this.autorRepository = autorRepository;
+        this.archivoRepository = archivoRepository;
     }
 
     public List<LibroResponse> listar(String q, GeneroLibro genero, Long autorId, Boolean soloDisponibles) {
@@ -54,16 +67,18 @@ public class LibroService {
             return cb.and(predicates.toArray(Predicate[]::new));
         };
 
-        return libroRepository.findAll(spec, Sort.by(Sort.Direction.DESC, "id"))
-                .stream()
-                .map(this::toResponse)
+        List<Libro> libros = libroRepository.findAll(spec, Sort.by(Sort.Direction.DESC, "id"));
+        Map<Long, Map<TipoArchivoLibro, ArchivoMetaView>> metasPorLibro = cargarMetas(libros);
+        return libros.stream()
+                .map(libro -> toResponse(libro, metasPorLibro.get(libro.getId())))
                 .toList();
     }
 
     public LibroResponse obtenerPorId(Long id) {
         Libro libro = libroRepository.findWithAutorById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("No se encontró el libro con ID " + id));
-        return toResponse(libro);
+        Map<Long, Map<TipoArchivoLibro, ArchivoMetaView>> metas = cargarMetas(List.of(libro));
+        return toResponse(libro, metas.get(libro.getId()));
     }
 
     public ResumenBibliotecaResponse obtenerResumen() {
@@ -71,7 +86,8 @@ public class LibroService {
                 libroRepository.count(),
                 libroRepository.countByDisponibleTrue(),
                 libroRepository.sumarStockTotal(),
-                autorRepository.count()
+                autorRepository.count(),
+                archivoRepository.countByTipo(TipoArchivoLibro.LECTURA)
         );
     }
 
@@ -93,11 +109,12 @@ public class LibroService {
                 request.anioPublicacion(),
                 request.genero(),
                 request.stock(),
-                autor
+                autor,
+                limpiarOpcional(request.sinopsis())
         );
 
         Libro guardado = libroRepository.save(libro);
-        return toResponse(guardado);
+        return toResponse(guardado, Map.of());
     }
 
     @Transactional
@@ -121,8 +138,10 @@ public class LibroService {
         libro.setGenero(request.genero());
         libro.setStock(request.stock());
         libro.setAutor(autor);
+        libro.setSinopsis(limpiarOpcional(request.sinopsis()));
 
-        return toResponse(libroRepository.save(libro));
+        Libro guardado = libroRepository.save(libro);
+        return toResponse(guardado, cargarMetas(List.of(guardado)).get(guardado.getId()));
     }
 
     @Transactional
@@ -137,7 +156,8 @@ public class LibroService {
         }
 
         libro.setStock(libro.getStock() - 1);
-        return toResponse(libroRepository.save(libro));
+        Libro guardado = libroRepository.save(libro);
+        return toResponse(guardado, cargarMetas(List.of(guardado)).get(guardado.getId()));
     }
 
     @Transactional
@@ -146,7 +166,8 @@ public class LibroService {
                 .orElseThrow(() -> new ResourceNotFoundException("No se encontró el libro con ID " + id));
 
         libro.setStock(libro.getStock() + 1);
-        return toResponse(libroRepository.save(libro));
+        Libro guardado = libroRepository.save(libro);
+        return toResponse(guardado, cargarMetas(List.of(guardado)).get(guardado.getId()));
     }
 
     @Transactional
@@ -154,10 +175,30 @@ public class LibroService {
         if (!libroRepository.existsById(id)) {
             throw new ResourceNotFoundException("No se encontró el libro con ID " + id);
         }
+        archivoRepository.deleteByLibroId(id);
         libroRepository.deleteById(id);
     }
 
-    private LibroResponse toResponse(Libro libro) {
+    private Map<Long, Map<TipoArchivoLibro, ArchivoMetaView>> cargarMetas(List<Libro> libros) {
+        if (libros.isEmpty()) {
+            return Map.of();
+        }
+        List<Long> ids = libros.stream().map(Libro::getId).toList();
+        Map<Long, Map<TipoArchivoLibro, ArchivoMetaView>> mapa = new HashMap<>();
+        for (ArchivoMetaView meta : archivoRepository.findMetasByLibroIdIn(ids)) {
+            mapa.computeIfAbsent(meta.getLibroId(), k -> new EnumMap<>(TipoArchivoLibro.class))
+                    .put(meta.getTipo(), meta);
+        }
+        return mapa;
+    }
+
+    private LibroResponse toResponse(Libro libro, Map<TipoArchivoLibro, ArchivoMetaView> metas) {
+        ArchivoMetaView portada = metas == null ? null : metas.get(TipoArchivoLibro.PORTADA);
+        ArchivoMetaView lectura = metas == null ? null : metas.get(TipoArchivoLibro.LECTURA);
+        String portadaVersion = portada == null
+                ? null
+                : String.valueOf(portada.getActualizadoEn().toInstant(ZoneOffset.UTC).toEpochMilli());
+
         return new LibroResponse(
                 libro.getId(),
                 libro.getTitulo(),
@@ -169,8 +210,22 @@ public class LibroService {
                 libro.getDisponible(),
                 libro.getAutor().getId(),
                 libro.getAutor().getNombre(),
+                libro.getSinopsis(),
+                portada != null,
+                portadaVersion,
+                lectura != null,
+                lectura != null ? lectura.getNombreOriginal() : null,
+                lectura != null ? lectura.getContentType() : null,
+                lectura != null ? lectura.getTamanoBytes() : null,
                 libro.getCreadoEn(),
                 libro.getActualizadoEn()
         );
+    }
+
+    private String limpiarOpcional(String valor) {
+        if (valor == null || valor.isBlank()) {
+            return null;
+        }
+        return valor.trim();
     }
 }

@@ -34,6 +34,9 @@ public record LibroRequest(
         Integer stock,
 
         @NotNull(message = "Debe seleccionar un autor")
-        Long autorId
+        Long autorId,
+
+        @Size(max = 1500, message = "La sinopsis no debe superar los 1500 caracteres")
+        String sinopsis
 ) {
 }

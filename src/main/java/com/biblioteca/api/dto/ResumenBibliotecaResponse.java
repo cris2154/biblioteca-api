@@ -4,6 +4,7 @@ public record ResumenBibliotecaResponse(
         long totalLibros,
         long librosDisponibles,
         long totalEjemplares,
-        long totalAutores
+        long totalAutores,
+        long librosConLectura
 ) {
 }

@@ -24,7 +24,7 @@ controller  →  service  →  repository  →  BD
     dto       exception (GlobalExceptionHandler)
 ```
 
-- **model**: entidades JPA `Autor` (1) ── (N) `Libro`, enum `GeneroLibro`.
+- **model**: entidades JPA `Autor` (1) ── (N) `Libro` y `LibroArchivo` (`BYTEA`/`VARBINARY` para portadas y archivos en BD), enum `GeneroLibro`.
 - **repository**: `JpaRepository` + `JpaSpecificationExecutor` (filtros dinámicos), `@Query` JPQL y `@EntityGraph` (evita N+1).
 - **service**: reglas de negocio transaccionales (`@Transactional`).
 - **dto**: `record` de entrada (con Bean Validation) y de salida.
@@ -80,6 +80,12 @@ docker compose up -d
 | PUT | `/api/libros/{id}` | Actualizar |
 | PATCH | `/api/libros/{id}/prestar` | Prestar un ejemplar |
 | PATCH | `/api/libros/{id}/devolver` | Devolver un ejemplar |
+| `GET` | `/api/libros/{id}/portada?download=` | Ver o descargar portada (WebP/PNG/JPG) |
+| `POST` | `/api/libros/{id}/portada` | Subir portada (`multipart/form-data`, máx. 1 MB) |
+| `DELETE` | `/api/libros/{id}/portada` | Eliminar portada |
+| `GET` | `/api/libros/{id}/archivo?download=` | Leer en línea o descargar archivo (PDF, TXT, MD, imagen) |
+| `POST` | `/api/libros/{id}/archivo` | Subir archivo de lectura (`multipart/form-data`, máx. 3 MB) |
+| `DELETE` | `/api/libros/{id}/archivo` | Eliminar archivo |
 | DELETE | `/api/libros/{id}` | Eliminar |
 
 ### Ejemplo

@@ -4,18 +4,25 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.StandardCharsets;
+
+import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.everyItem;
 import static org.hamcrest.Matchers.greaterThan;
 import static org.hamcrest.Matchers.hasKey;
 import static org.hamcrest.Matchers.is;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -78,7 +85,6 @@ class BibliotecaApiApplicationTests {
 
 	@Test
 	void prestaYDevuelveEjemplarConControlDeStock() throws Exception {
-		// Libro 7 ("Yo, robot") tiene stock inicial 1
 		mockMvc.perform(patch("/api/libros/7/prestar"))
 				.andExpect(status().isOk())
 				.andExpect(jsonPath("$.stock").value(0))
@@ -105,7 +111,62 @@ class BibliotecaApiApplicationTests {
 						.header("Origin", "https://biblioteca-ui.up.railway.app"))
 				.andExpect(status().isOk())
 				.andExpect(header().string("Access-Control-Allow-Origin", "https://biblioteca-ui.up.railway.app"))
-				.andExpect(jsonPath("$.totalLibros", greaterThan(0)));
+				.andExpect(jsonPath("$.totalLibros", greaterThan(0)))
+				.andExpect(jsonPath("$.librosConLectura", greaterThan(0)));
+	}
+
+	@Test
+	void subeLeeYDescargaPortadaWebpYArchivo() throws Exception {
+		MockMultipartFile portada = new MockMultipartFile(
+				"file",
+				"portada.webp",
+				"image/webp",
+				new byte[]{0x52, 0x49, 0x46, 0x46, 0x01, 0x02, 0x03}
+		);
+
+		mockMvc.perform(multipart("/api/libros/2/portada").file(portada))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.tienePortada").value(true));
+
+		mockMvc.perform(get("/api/libros/2/portada"))
+				.andExpect(status().isOk())
+				.andExpect(header().string("X-Content-Type-Options", "nosniff"))
+				.andExpect(content().contentType("image/webp"));
+
+		MockMultipartFile pdf = new MockMultipartFile(
+				"file",
+				"capitulo-1.pdf",
+				"application/pdf",
+				"%PDF-1.4\ncontenido".getBytes(StandardCharsets.UTF_8)
+		);
+
+		mockMvc.perform(multipart("/api/libros/2/archivo").file(pdf))
+				.andExpect(status().isOk())
+				.andExpect(jsonPath("$.tieneArchivo").value(true))
+				.andExpect(jsonPath("$.archivoNombre").value("capitulo-1.pdf"))
+				.andExpect(jsonPath("$.archivoTipo").value("application/pdf"));
+
+		mockMvc.perform(get("/api/libros/2/archivo").param("download", "true"))
+				.andExpect(status().isOk())
+				.andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION, containsString("attachment")))
+				.andExpect(header().string(HttpHeaders.CONTENT_DISPOSITION, containsString("capitulo-1.pdf")));
+
+		mockMvc.perform(delete("/api/libros/2"))
+				.andExpect(status().isNoContent());
+	}
+
+	@Test
+	void rechazaFormatoPeligrosoComoHtml() throws Exception {
+		MockMultipartFile html = new MockMultipartFile(
+				"file",
+				"malicioso.html",
+				"text/html",
+				"<script>alert(1)</script>".getBytes(StandardCharsets.UTF_8)
+		);
+
+		mockMvc.perform(multipart("/api/libros/1/archivo").file(html))
+				.andExpect(status().isBadRequest())
+				.andExpect(jsonPath("$.message", containsString("Formato no admitido")));
 	}
 
 	@Test

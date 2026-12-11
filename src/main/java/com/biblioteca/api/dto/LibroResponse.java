@@ -15,6 +15,13 @@ public record LibroResponse(
         Boolean disponible,
         Long autorId,
         String autorNombre,
+        String sinopsis,
+        boolean tienePortada,
+        String portadaVersion,
+        boolean tieneArchivo,
+        String archivoNombre,
+        String archivoTipo,
+        Long archivoTamano,
         LocalDateTime creadoEn,
         LocalDateTime actualizadoEn
 ) {

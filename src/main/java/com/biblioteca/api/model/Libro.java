@@ -54,6 +54,9 @@ public class Libro {
     @JoinColumn(name = "autor_id", nullable = false)
     private Autor autor;
 
+    @Column(length = 1500)
+    private String sinopsis;
+
     @Column(name = "creado_en", nullable = false, updatable = false)
     private LocalDateTime creadoEn;
 
@@ -64,6 +67,18 @@ public class Libro {
     }
 
     public Libro(String titulo, String isbn, Integer anioPublicacion, GeneroLibro genero, Integer stock, Autor autor) {
+        this(titulo, isbn, anioPublicacion, genero, stock, autor, null);
+    }
+
+    public Libro(
+            String titulo,
+            String isbn,
+            Integer anioPublicacion,
+            GeneroLibro genero,
+            Integer stock,
+            Autor autor,
+            String sinopsis
+    ) {
         this.titulo = titulo;
         this.isbn = isbn;
         this.anioPublicacion = anioPublicacion;
@@ -71,6 +86,7 @@ public class Libro {
         this.stock = stock;
         this.disponible = stock != null && stock > 0;
         this.autor = autor;
+        this.sinopsis = sinopsis;
     }
 
     @PrePersist
@@ -146,6 +162,14 @@ public class Libro {
 
     public void setAutor(Autor autor) {
         this.autor = autor;
+    }
+
+    public String getSinopsis() {
+        return sinopsis;
+    }
+
+    public void setSinopsis(String sinopsis) {
+        this.sinopsis = sinopsis;
     }
 
     public LocalDateTime getCreadoEn() {
