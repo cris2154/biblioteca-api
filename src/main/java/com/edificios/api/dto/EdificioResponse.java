@@ -4,6 +4,7 @@ import java.time.LocalDateTime;
 
 public record EdificioResponse(
         Long idEdificio,
+        String distrito,
         String direccion,
         String telefono,
         String encargado,

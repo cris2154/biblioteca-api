@@ -101,4 +101,8 @@ public class Edificio {
     public List<Departamento> getDepartamentos() {
         return departamentos;
     }
+
+    public String getDistrito() {
+        return Distrito;
+    }
 }

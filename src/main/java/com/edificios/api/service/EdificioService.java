@@ -148,7 +148,9 @@ public class EdificioService {
                 : String.valueOf(foto.getActualizadoEn().toInstant(ZoneOffset.UTC).toEpochMilli());
 
         return new EdificioResponse(
+
                 edificio.getIdEdificio(),
+                edificio.getDistrito(),
                 edificio.getDireccion(),
                 edificio.getTelefono(),
                 edificio.getEncargado(),
