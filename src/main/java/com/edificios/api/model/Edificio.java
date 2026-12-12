@@ -25,6 +25,8 @@ public class Edificio {
 
     @Column(nullable = false, unique = true, length = 180)
     private String direccion;
+    @Column( length = 180)
+    private String Distrito;
 
     @Column(nullable = false, length = 25)
     private String telefono;
